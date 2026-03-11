@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word of the Day</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a2e;
+    --cream: #fdf6ec;
+    --gold: #f5a623;
+    --coral: #ff6b6b;
+    --teal: #2ec4b6;
+    --lilac: #c77dff;
+    --sky: #48cae4;
+    --green: #57cc99;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Decorative background blobs */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.18;
+    pointer-events: none;
+    animation: blobFloat 8s ease-in-out infinite;
+  }
+  .blob1 { width: 500px; height: 500px; background: var(--gold); top: -150px; left: -150px; animation-delay: 0s; }
+  .blob2 { width: 400px; height: 400px; background: var(--coral); bottom: -100px; right: -100px; animation-delay: -3s; }
+  .blob3 { width: 300px; height: 300px; background: var(--teal); top: 50%; left: 60%; animation-delay: -5s; }
+
+  @keyframes blobFloat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-30px) scale(1.05); }
+  }
+
+  /* Tab switcher */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+    background: rgba(255,255,255,0.6);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(0,0,0,0.08);
+    padding: 6px;
+    border-radius: 50px;
+    z-index: 10;
+  }
+  .tab-btn {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(.34,1.56,.64,1);
+    background: transparent;
+    color: #888;
+    letter-spacing: 0.03em;
+  }
+  .tab-btn.active {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(26,26,46,0.25);
+    transform: scale(1.04);
+  }
+
+  /* Main stage */
+  .stage {
+    position: relative;
+    width: 700px;
+    max-width: 95vw;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Card */
+  .word-card {
+    position: absolute;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: default;
+    animation: floatIn 0.7s cubic-bezier(.34,1.56,.64,1) forwards;
+    transition: transform 0.2s ease;
+    user-select: none;
+  }
+
+  .word-card.fly-away {
+    animation: flyAway 0.6s cubic-bezier(.55,.06,.68,.19) forwards;
+  }
+
+  @keyframes floatIn {
+    0% { opacity: 0; transform: translateY(40px) scale(0.9); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes flyAway {
+    0%   { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    40%  { opacity: 0.6; transform: translateY(-60px) scale(1.1) rotate(-4deg); }
+    100% { opacity: 0; transform: translateY(-220px) scale(0.5) rotate(8deg); }
+  }
+
+  /* The BIG word */
+  .big-word {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 6vw, 8rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-align: center;
+    word-break: break-word;
+    max-width: 90vw;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    text-shadow: 4px 4px 0px rgba(0,0,0,0.05);
+  }
+
+  .word-card:hover .big-word {
+    transform: scale(1.06);
+  }
+
+  .big-word .outline-text {
+    display: none;
+  }
+
+  /* Category badge */
+  .badge {
+    display: inline-block;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 50px;
+    margin-bottom: 16px;
+    border: 1.5px solid currentColor;
+    opacity: 0.75;
+  }
+
+  /* Phonetic */
+  .phonetic {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: #999;
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Part of speech */
+  .pos {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 12px;
+    opacity: 0.5;
+    color: var(--ink);
+  }
+
+  /* Meaning */
+  .meaning {
+    margin-top: 18px;
+    font-size: 1.15rem;
+    line-height: 1.7;
+    color: #444;
+    max-width: 500px;
+    font-weight: 300;
+  }
+
+  /* Example sentence */
+  .example {
+    margin-top: 14px;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 1rem;
+    color: #777;
+    max-width: 480px;
+    line-height: 1.6;
+  }
+  .example::before { content: '"'; }
+  .example::after  { content: '"'; }
+
+  /* Hover hint */
+  .hint {
+    margin-top: 40px;
+    font-size: 12px;
+    color: #bbb;
+    letter-spacing: 0.05em;
+    animation: pulse 2.5s ease-in-out infinite;
+    z-index: 10;
+    position: relative;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  /* Color themes per card */
+  .theme-gold   { color: #c27f00; }
+  .theme-coral  { color: var(--coral); }
+  .theme-teal   { color: var(--teal); }
+  .theme-lilac  { color: var(--lilac); }
+  .theme-sky    { color: var(--sky); }
+  .theme-green  { color: var(--green); }
+
+  /* Next button */
+  .next-btn {
+    margin-top: 16px;
+    padding: 12px 36px;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    z-index: 10;
+    position: relative;
+    transition: all 0.25s cubic-bezier(.34,1.56,.64,1);
+    letter-spacing: 0.03em;
+  }
+  .next-btn:hover {
+    transform: scale(1.07);
+    background: #2d2d4e;
+    box-shadow: 0 8px 28px rgba(26,26,46,0.22);
+  }
+  .next-btn:active { transform: scale(0.97); }
+  .next-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Floating letters bg effect */
+  .floater {
+    position: fixed;
+    font-family: 'Fraunces', serif;
+    font-size: 6rem;
+    font-weight: 900;
+    opacity: 0.03;
+    pointer-events: none;
+    animation: floatUp linear infinite;
+    color: var(--ink);
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.04; }
+    90%  { opacity: 0.04; }
+    100% { transform: translateY(-20vh) rotate(20deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<!-- floating bg letters -->
+<div id="floaters"></div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchMode('word')">📖 Word of the Day</button>
+  <button class="tab-btn" onclick="switchMode('idiom')">💬 Idiom of the Day</button>
+</div>
+
+<div class="stage" id="stage">
+  <!-- card injected here -->
+</div>
+
+<p class="hint" id="hint">Hover to pause · Click next to fly away ✦</p>
+<button class="next-btn" id="nextBtn" onclick="nextEntry()">Next ➜</button>
+
+<script>
+const words = [
+  // Simple everyday words
+  { word: "Brave", phonetic: "/breɪv/", pos: "adjective", theme: "theme-coral",
+    meaning: "Not afraid of dangerous or difficult things; showing courage.",
+    example: "She was brave enough to speak in front of the whole class." },
+  { word: "Curious", phonetic: "/ˈkjʊər.i.əs/", pos: "adjective", theme: "theme-teal",
+    meaning: "Wanting to learn or know about something; interested.",
+    example: "He was curious about how planes stay in the air." },
+  { word: "Grateful", phonetic: "/ˈɡreɪt.fəl/", pos: "adjective", theme: "theme-gold",
+    meaning: "Feeling or showing thanks for something someone did for you.",
+    example: "I'm so grateful you helped me carry those bags!" },
+  { word: "Honest", phonetic: "/ˈɒn.ɪst/", pos: "adjective", theme: "theme-green",
+    meaning: "Always telling the truth and not cheating or stealing.",
+    example: "An honest person will tell you if you have food in your teeth." },
+  { word: "Generous", phonetic: "/ˈdʒen.ər.əs/", pos: "adjective", theme: "theme-lilac",
+    meaning: "Happy to give more than is expected; kind with time or money.",
+    example: "My generous neighbor always shares food from her garden." },
+  { word: "Clumsy", phonetic: "/ˈklʌm.zi/", pos: "adjective", theme: "theme-sky",
+    meaning: "Often dropping things or bumping into things; not graceful.",
+    example: "I'm so clumsy — I spilled my drink again!" },
+  { word: "Stubborn", phonetic: "/ˈstʌb.ən/", pos: "adjective", theme: "theme-coral",
+    meaning: "Not willing to change your mind even when others disagree.",
+    example: "He's so stubborn, he refused to ask for directions." },
+  { word: "Clever", phonetic: "/ˈklev.ər/", pos: "adjective", theme: "theme-teal",
+    meaning: "Quick to understand and learn things; smart in a practical way.",
+    example: "That was a clever idea to use a rubber band to open the jar." },
+  // Advanced / fancy words
+  { word: "Ephemeral", phonetic: "/ɪˈfem.ər.əl/", pos: "adjective", theme: "theme-teal",
+    meaning: "Lasting for a very short time; transitory and fleeting.",
+    example: "The ephemeral beauty of cherry blossoms makes them even more precious." },
+  { word: "Serendipity", phonetic: "/ˌser.ənˈdɪp.ɪ.ti/", pos: "noun", theme: "theme-coral",
+    meaning: "The occurrence of happy or lucky events by chance.",
+    example: "Finding my best friend on a random train was pure serendipity." },
+  { word: "Loquacious", phonetic: "/ləʊˈkweɪ.ʃəs/", pos: "adjective", theme: "theme-lilac",
+    meaning: "Tending to talk a great deal; very talkative and chatty.",
+    example: "Our loquacious tour guide kept us entertained the whole trip." },
+  { word: "Mellifluous", phonetic: "/meˈlɪf.lu.əs/", pos: "adjective", theme: "theme-gold",
+    meaning: "Sweet or musical; pleasant to hear.",
+    example: "Her mellifluous voice made every song sound like a lullaby." },
+  { word: "Petrichor", phonetic: "/ˈpet.rɪ.kɔːr/", pos: "noun", theme: "theme-sky",
+    meaning: "The pleasant, earthy smell after rain falls on dry soil.",
+    example: "I love stepping outside after a storm and breathing in petrichor." },
+  { word: "Ineffable", phonetic: "/ɪnˈef.ə.bəl/", pos: "adjective", theme: "theme-green",
+    meaning: "Too great or extreme to be expressed or described in words.",
+    example: "Watching the sunrise from that mountain was an ineffable experience." },
+  { word: "Halcyon", phonetic: "/ˈhæl.si.ən/", pos: "adjective", theme: "theme-teal",
+    meaning: "Denoting a period of time in the past that was idyllically happy and peaceful.",
+    example: "She often looked back on her halcyon school days with a smile." },
+];
+
+const idioms = [
+  { word: "No pain, no gain", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-coral",
+    meaning: "You have to work hard and go through difficulties to get good results.",
+    example: "I train every morning even when I'm tired — no pain, no gain!" },
+  { word: "It's raining cats and dogs", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-sky",
+    meaning: "It is raining very heavily outside.",
+    example: "Bring an umbrella — it's raining cats and dogs out there!" },
+  { word: "Under the weather", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-lilac",
+    meaning: "Feeling a little sick or unwell.",
+    example: "I'm feeling under the weather today, so I'll stay home and rest." },
+  { word: "Spill the beans", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-green",
+    meaning: "To tell a secret by accident or on purpose.",
+    example: "Don't spill the beans — it's a surprise birthday party!" },
+  { word: "Break the ice", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-teal",
+    meaning: "To say or do something to make people feel more relaxed with each other.",
+    example: "He told a funny joke to break the ice at the party." },
+  { word: "Piece of cake", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-gold",
+    meaning: "Something that is very easy to do.",
+    example: "That math test was a piece of cake — I finished in five minutes!" },
+  { word: "Hit the road", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-coral",
+    meaning: "To start a journey or leave a place.",
+    example: "We need to hit the road early to avoid traffic." },
+  { word: "Once in a blue moon", phonetic: "phrasal idiom", pos: "idiom", theme: "theme-sky",
+    meaning: "Something that happens very rarely.",
+    example: "My brother cooks once in a blue moon — it's always a big deal." },
+];
+
+let mode = 'word';
+let currentIndex = 0;
+let isHovered = false;
+let autoTimer = null;
+let indices = { word: 0, idiom: 0 };
+
+function shuffled(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+let wordQueue = shuffled(words);
+let idiomQueue = shuffled(idioms);
+
+function getEntry() {
+  if (mode === 'word') {
+    if (indices.word >= wordQueue.length) { wordQueue = shuffled(words); indices.word = 0; }
+    return wordQueue[indices.word];
+  } else {
+    if (indices.idiom >= idiomQueue.length) { idiomQueue = shuffled(idioms); indices.idiom = 0; }
+    return idiomQueue[indices.idiom];
+  }
+}
+
+function advance() {
+  if (mode === 'word') indices.word++;
+  else indices.idiom++;
+}
+
+function renderCard(entry, animate = true) {
+  const stage = document.getElementById('stage');
+  const card = document.createElement('div');
+  card.className = 'word-card';
+  card.id = 'currentCard';
+
+  card.innerHTML = `
+    <span class="badge ${entry.theme}">${entry.pos}</span>
+    <div class="big-word ${entry.theme}">
+      ${entry.word}
+    </div>
+    <div class="phonetic">${entry.phonetic}</div>
+    <div class="meaning">${entry.meaning}</div>
+    <div class="example">${entry.example}</div>
+  `;
+
+  card.addEventListener('mouseenter', () => {
+    isHovered = true;
+    clearTimeout(autoTimer);
+  });
+  card.addEventListener('mouseleave', () => {
+    isHovered = false;
+    scheduleAuto();
+  });
+
+  // Clear old cards
+  stage.innerHTML = '';
+  stage.appendChild(card);
+}
+
+function flyAndNext() {
+  const card = document.getElementById('currentCard');
+  const btn = document.getElementById('nextBtn');
+  if (!card || card.classList.contains('fly-away')) return;
+  btn.disabled = true;
+  card.classList.add('fly-away');
+  card.addEventListener('animationend', () => {
+    advance();
+    renderCard(getEntry());
+    btn.disabled = false;
+  }, { once: true });
+}
+
+function nextEntry() {
+  flyAndNext();
+  resetAuto();
+}
+
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    if (!isHovered) flyAndNext();
+  }, 4500);
+}
+
+function resetAuto() {
+  clearTimeout(autoTimer);
+  scheduleAuto();
+}
+
+function switchMode(m) {
+  mode = m;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && m === 'word') || (i === 1 && m === 'idiom'));
+  });
+  const card = document.getElementById('currentCard');
+  if (card) {
+    card.classList.add('fly-away');
+    card.addEventListener('animationend', () => {
+      renderCard(getEntry());
+    }, { once: true });
+  }
+  resetAuto();
+}
+
+// Floating background letters
+function spawnFloater() {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  const el = document.createElement('div');
+  el.className = 'floater';
+  el.textContent = letters[Math.floor(Math.random() * letters.length)];
+  el.style.left = Math.random() * 100 + 'vw';
+  const dur = 12 + Math.random() * 16;
+  el.style.animationDuration = dur + 's';
+  el.style.animationDelay = '-' + (Math.random() * dur) + 's';
+  document.getElementById('floaters').appendChild(el);
+  setTimeout(() => el.remove(), (dur + 2) * 1000);
+}
+for (let i = 0; i < 12; i++) spawnFloater();
+setInterval(spawnFloater, 2000);
+
+// Init
+renderCard(getEntry());
+scheduleAuto();
+</script>
+</body>
+</html>
